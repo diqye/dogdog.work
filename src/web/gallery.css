@@ -1,0 +1,149 @@
+.home {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.brand, .log-link, .masthead, .caption, .sample-bar, .credit {
+  display: flex;
+  align-items: center;
+}
+.masthead {
+  justify-content: space-between;
+  padding: 30px 5.4%;
+}
+.brand {
+  width: fit-content;
+  gap: 9px;
+  font: 700 20px/1.2 -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  letter-spacing: -.055em;
+}
+.brand svg { width: 43px }
+.log-link { color: var(--color-ink-soft); font-size: 14px; gap: 8px }
+.log-link:hover { color: var(--color-primary) }
+.log-link svg { stroke-width: 1.65 }
+.log-link svg:last-child { margin-left: -4px }
+.gallery {
+  width: min(86%, 1120px);
+  margin: auto;
+  padding: 24px 0 clamp(60px, 13vh, 180px);
+}
+.intro { text-align: center; margin-bottom: clamp(38px, 6.2vh, 72px) }
+.intro h1 {
+  font: 400 clamp(54px, 5vw, 76px)/1.25 var(--brush);
+  letter-spacing: .09em;
+  padding-left: .09em;
+}
+.intro p { font-size: 15px; letter-spacing: .14em; color: var(--color-ink-faint); margin-top: 12px }
+.works {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(26px, 3vw, 44px);
+}
+.cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  aspect-ratio: 1.5;
+  container-type: inline-size;
+  box-shadow: 0 16px 30px -15px #261b1a45, 0 2px 4px #261b1a10;
+  transition: translate .3s ease, box-shadow .3s ease;
+}
+.poem-cover { background: #123859; color: #fff3d9 }
+.poem-name {
+  position: absolute;
+  top: 30%;
+  left: 10.3%;
+  font: 400 23cqw/1 var(--brush);
+  letter-spacing: .028em;
+  white-space: nowrap;
+}
+.poem-name .seal {
+  position: absolute;
+  top: 6%;
+  right: -7.3cqw;
+  font-size: 4.5cqw;
+}
+.credit {
+  position: absolute;
+  top: 70.5%;
+  width: 100%;
+  font: 400 4.8cqw/1 var(--wenkai);
+  color: #ffe0a1;
+  justify-content: center;
+  gap: 3.6cqw;
+  letter-spacing: .1em;
+}
+.byline { display: flex; justify-content: center; align-items: center; gap: .75em }
+.byline i { flex: none; width: 2.7em; background: linear-gradient(90deg, transparent, currentColor); height: .045em }
+.byline i::after {
+  content: "";
+  display: block;
+  background: currentColor;
+  width: .2em;
+  aspect-ratio: 1;
+  margin-left: auto;
+  transform: translateY(-40%) rotate(45deg);
+}
+.byline i:last-child { transform: rotate(180deg) }
+.code-cover { background: #483576 }
+.sample-window {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 7.6%;
+  width: 62%;
+  border-radius: 2cqw;
+  padding: 3.1cqw 4cqw 3.9cqw;
+  border: 1px solid #ffffff35;
+  background: linear-gradient(130deg, #18172afa, #1c1b32ee);
+  box-shadow: 0 3cqw 7cqw -1cqw #190e36a8;
+  color: #e5e7f1;
+  font: 400 2.86cqw/1.73 var(--font-mono);
+}
+.sample-bar { position: relative; justify-content: center; margin-bottom: 2.8cqw; font-size: 2.36cqw; color: #c3bed4 }
+.sample-bar span { position: absolute; left: 0 }
+.sample-window code { white-space: pre }
+.sample-window b, .sample-window em, .sample-window i, .sample-window strong { font: inherit }
+.sample-window b { color: #d3a1ff }
+.sample-window em { color: #82caff }
+.sample-window i { color: #ff9e91 }
+.sample-window strong { color: #ffcd86 }
+.sample-window q { quotes: none; color: #b4df9b }
+.caption { margin-top: 21px; padding: 0 3px; gap: 14px }
+.caption h2 { font: 600 25px/1.4 var(--wenkai); letter-spacing: .055em }
+.caption span { font: 12px/1 var(--font-mono); color: var(--color-ink-faint); letter-spacing: .14em; padding-top: 4px }
+.caption svg {
+  margin-left: auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #ccc8bc;
+  padding: 8px;
+  border-radius: 50%;
+  stroke-width: 1.6;
+  transition: background-color .2s, color .2s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .works a:hover .cover { translate: 0 -5px; box-shadow: 0 18px 35px -12px #261b1a55 }
+  .works a:hover .caption svg { background: var(--color-ink); color: var(--color-canvas); border-color: transparent }
+}
+@media (min-width: 801px) and (max-height: 800px) {
+  .gallery { padding-block: 12px 6vh; width: min(85%, 139vh) }
+  .intro { margin-bottom: 5vh }
+  .masthead { padding-block: 24px }
+}
+@media (max-width: 800px) {
+  .masthead { padding: 22px 5.5% }
+  .brand { font-size: 18px; gap: 7px }
+  .brand svg { width: 37px }
+  .log-link { font-size: 13px; gap: 6px }
+  .gallery { width: min(89%, 510px); padding: 20px 0 44px }
+  .intro { margin-bottom: 30px }
+  .intro h1 { font-size: 44px }
+  .intro p { font-size: 13px; letter-spacing: .1em; margin-top: 8px }
+  .works { grid-template-columns: 1fr; gap: 30px }
+  .cover { border-radius: 10px }
+  .caption { margin-top: 12px; gap: 10px }
+  .caption h2 { font-size: 21px }
+  .caption span { font-size: 11px }
+  .caption svg { width: 32px; height: 32px; padding: 6px }
+}

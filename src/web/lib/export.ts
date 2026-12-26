@@ -16,6 +16,7 @@ const EXPORT_SCALE = 2;
  * (垫层与阴影不入截图源,绕开 WebKit foreignObject 的 box-shadow bug) */
 export interface MatSpec {
   bg: string;
+  tile: string;
   pad: number;
   shadows: ShadowSpec[];
 }
@@ -26,6 +27,27 @@ export interface MatSpec {
  * 截图前按 HTML 量好的几何写死绝对定位并留宽度余量,截完恢复。
  * 余量按对齐方向分配(left 补右侧/center 补两侧/right 补左侧),文字视觉位置不变。
  */
+function titleLines(card: HTMLElement) {
+  const title = card.querySelector('.poem-heading h1');
+  if (!title) return '';
+  const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  let top = 0, result = '';
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    let offset = 0;
+    for (const char of node.textContent!) {
+      range.setStart(node, offset);
+      offset += char.length;
+      range.setEnd(node, offset);
+      const rect = range.getBoundingClientRect();
+      if (result && rect.top > top + rect.height / 2) result += '\n';
+      result += char;
+      top = rect.top;
+    }
+  }
+  return result;
+}
+
 function freezeBodyLayout(node: HTMLElement): () => void {
   const stretch = node.querySelector<HTMLElement>("[data-export-stretch]");
   const mid = node.querySelector<HTMLElement>("[data-export-mid]");
@@ -118,30 +140,6 @@ async function buildFontEmbedCSSFrom(cssPath: string, text: string): Promise<str
   return chunks.join("\n");
 }
 
-/** WebKit(iOS/桌面 Safari)在 foreignObject 光栅化里画不出 background-clip:text 的纹理填字
- * (整层文字消失),CSS filter 引用的 SVG 滤镜同样不可靠;导出前降级为实色墨保可读。
- * 桌面 Chrome 不受影响(排除 Chromium 系 UA)。返回恢复函数,截完还原预览。 */
-function degradeTextLayerForWebKit(card: HTMLElement): () => void {
-  const ua = navigator.userAgent;
-  if (!/WebKit/i.test(ua) || /Chrome|Chromium|Edg|OPR|Android/i.test(ua)) return () => {};
-  const el = card.querySelector<HTMLElement>("[data-export-ink]");
-  if (el == null) return () => {};
-  // 降级范圍:容器 + 容器内 h1(h1 有自身显式 transparent 对抗全局样式,不一起改则标题仍不可见)
-  const els = [el, ...Array.from(el.querySelectorAll<HTMLElement>("h1"))];
-  const baks = els.map((e) => e.getAttribute("style"));
-  el.style.filter = "none";
-  el.style.backgroundImage = "none";
-  el.style.backgroundClip = "";
-  el.style.webkitBackgroundClip = "";
-  for (const e of els) e.style.color = el.dataset.exportInk ?? "";
-  return () => {
-    for (const [e, css] of els.map((e, i) => [e, baks[i]] as const)) {
-      if (css != null) e.setAttribute("style", css);
-      else e.removeAttribute("style");
-    }
-  };
-}
-
 /**
  * 导出多页 PNG:多页时命名 `名-1.png/-2.png…`,单页保持 `名.png`。
  * 优先 Web Share(移动端 Safari 分享面板可「存储图像」进相册,a[download] 只进文件 App);
@@ -163,24 +161,30 @@ export async function exportCards(
   // 串行多页截图必然超时,分享会静默变下载
   const blobs = await Promise.all(
     nodes.map(async (node) => {
-      // 传 mat 时截图源只取卡面(垫层/阴影离屏合成);田卡向后兼容整节点截图
+      // 诗卡的装裱和阴影离屏合成；代码卡直接截取整张。
       const card = mat != null ? (node.querySelector<HTMLElement>("[data-export-card]") ?? node) : node;
       const unfreeze = freezeBodyLayout(node);
       // 卡面自带 CSS 投影仅限预览;导出的阴影由 canvas 合成,截前摘除
       const shadowBak = card.style.boxShadow;
       card.style.boxShadow = "none";
-      const undegrade = degradeTextLayerForWebKit(card);
       try {
+        const lines = titleLines(card);
         const raw = await domToBlob(card, {
+          onCloneNode(clone) {
+            if (!lines || !(clone instanceof Element)) return;
+            const title = clone.querySelector<HTMLElement>('.poem-heading h1');
+            if (!title) return;
+            title.textContent = lines;
+            title.style.setProperty('white-space', 'pre', 'important');
+          },
           height: card.offsetHeight,
           scale: EXPORT_SCALE,
           // 系统字体主题无 cssText,font:false 连文档字体扫描一并跳过
           font: fontCss === "" ? false : { cssText: fontCss },
         });
-        return mat != null ? await composeMat(raw, mat) : raw;
+        return mat?.pad ? await composeMat(raw, mat) : raw;
       } finally {
         card.style.boxShadow = shadowBak;
-        undegrade();
         unfreeze();
       }
     }),
@@ -228,14 +232,21 @@ async function composeMat(cardBlob: Blob, mat: MatSpec): Promise<Blob> {
   canvas.height = img.height + pad * 2;
   const ctx = canvas.getContext("2d");
   if (ctx == null) throw new Error("卡面截图合成失败");
-  ctx.fillStyle = mat.bg;
+  const tile = new Image();
+  tile.src = mat.tile;
+  await tile.decode();
+  const pattern = ctx.createPattern(tile, 'repeat')!;
+  pattern.setTransform(new DOMMatrix().scale(EXPORT_SCALE));
+  ctx.fillStyle = pattern;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const edge = 8 * EXPORT_SCALE;
+  ctx.fillStyle = '#faf3df';
   for (const s of mat.shadows) {
     ctx.shadowColor = s.color;
     ctx.shadowBlur = s.blur * EXPORT_SCALE;
     ctx.shadowOffsetX = s.x * EXPORT_SCALE;
     ctx.shadowOffsetY = s.y * EXPORT_SCALE;
-    ctx.drawImage(img, pad, pad);
+    ctx.fillRect(pad - edge, pad - edge, img.width + 2 * edge, img.height + 2 * edge);
   }
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;

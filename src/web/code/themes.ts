@@ -3,7 +3,10 @@
  * 懒加载 import 同语言表。
  */
 
+import type { Daylight } from "../common/pixels";
+
 export interface CodeTheme {
+  light: Daylight;
   id: string;
   name: string;
   /** 卡片底色 */
@@ -16,6 +19,7 @@ export interface CodeTheme {
 export const CODE_THEMES: CodeTheme[] = [
   {
     id: "one-dark-pro",
+    light: "sunset",
     name: "One Dark",
     bg: "#282c34",
     fg: "#abb2bf",
@@ -23,6 +27,7 @@ export const CODE_THEMES: CodeTheme[] = [
   },
   {
     id: "github-dark",
+    light: "midnight",
     name: "GitHub Dark",
     bg: "#24292e",
     fg: "#e1e4e8",
@@ -30,6 +35,7 @@ export const CODE_THEMES: CodeTheme[] = [
   },
   {
     id: "github-light",
+    light: "mint",
     name: "GitHub Light",
     bg: "#ffffff",
     fg: "#24292e",
@@ -37,6 +43,7 @@ export const CODE_THEMES: CodeTheme[] = [
   },
   {
     id: "vitesse-light",
+    light: "apricot",
     name: "Vitesse Light",
     bg: "#ffffff",
     fg: "#393a34",

@@ -1,31 +1,33 @@
-/**
- * 预览缩放 hook:容器宽 / 设计宽 = scale,上限 1 不放大;
- * 传入 designH 时同时受视口高度约束(卡整屏可见,页面不出滚动条)。
- */
+import { useLayoutEffect, useRef, useState } from "react";
 
-import { useLayoutEffect, useState, type RefObject } from "react";
+/** 以卡面本身量尺寸；transform 不参与布局，所以给预览外层留出缩放后的大小。 */
+export function useFitScale() {
+  const fitRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0, scale: 1 });
 
-/** 视口高度预留:header + 工具条 + 页边距 */
-const VIEWPORT_H_RESERVE = 300;
-
-export function useFitScale(ref: RefObject<HTMLDivElement | null>, designW: number, designH?: number) {
-  const [scale, setScale] = useState(0.45);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (el == null) return;
-    const update = () => {
-      let s = Math.min(1, el.clientWidth / designW);
-      if (designH != null && designH > 0) s = Math.min(s, (window.innerHeight - VIEWPORT_H_RESERVE) / designH);
-      setScale(s);
+    const fit = fitRef.current!;
+    const card = cardRef.current!.firstElementChild as HTMLElement;
+    const measure = () => {
+      const { offsetWidth: w, offsetHeight: h } = card;
+      const narrow = window.innerWidth <= 850;
+      const available = window.innerHeight - (narrow ? 328 : 210);
+      // 长诗和横屏允许垂直滚动，避免按全高缩小到字不可辨。
+      const readable = Math.max(available / h, (narrow ? 264 : 320) / w);
+      const scale = Math.min(1, fit.clientWidth / w, readable);
+      setSize({ width: w * scale, height: h * scale, scale });
     };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    window.addEventListener("resize", update);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(fit);
+    ro.observe(card);
+    window.addEventListener("resize", measure);
     return () => {
       ro.disconnect();
-      window.removeEventListener("resize", update);
+      window.removeEventListener("resize", measure);
     };
-  }, [ref, designW, designH]);
-  return scale;
+  }, []);
+
+  return { fitRef, cardRef, ...size };
 }

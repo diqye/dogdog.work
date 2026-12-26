@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@import "./desk.css";
+@import "./gallery.css";
 
 /* ============================================================
  * 设计规范 — 暖中性 · 简洁
  * ------------------------------------------------------------
  *   1. 留白优先 —— 让内容呼吸,不堆砌装饰
- *   2. 中性色为底 —— 暖灰阶贯穿全局,琥珀作为唯一强调色
+ *   2. 中性色为底 —— 暖灰阶贯穿全局,墨绿作为唯一强调色
  *   3. 层级靠对比 —— 大标题 + 负字距,弱化边框,靠间距分隔
  * ============================================================ */
 
@@ -12,21 +14,21 @@
   /* ---- 字体 ---- 优先苹果系统字体:英文走 SF,中文走苹方 */
   --font-sans: -apple-system, "SF Pro Text", "PingFang SC",
     "Hiragino Sans GB", system-ui, "Segoe UI", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code",
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code",
     Consolas, monospace;
 
   /* ---- 中性色(暖灰阶) ---- */
-  --color-canvas: #faf9f7; /* 页面底:暖白 */
+  --color-canvas: #f8f7f2; /* 页面底:暖白 */
   --color-surface: #ffffff; /* 卡片/面板 */
   --color-ink: #292524; /* 标题/正文 */
   --color-ink-soft: #57534e; /* 次级文本 */
-  --color-ink-faint: #a8a29e; /* 辅助/占位 */
+  --color-ink-faint: #746f69; /* 辅助/占位 */
   --color-line: #e7e5e4; /* 分隔线/边框 */
 
-  /* ---- 主色(琥珀) ---- */
-  --color-primary: #d97706;
-  --color-primary-hover: #b45309;
-  --color-primary-soft: #fef3c7;
+  /* ---- 主色(墨绿) ---- */
+  --color-primary: #254b43;
+  --color-primary-hover: #17372f;
+  --color-primary-soft: #e3eee9;
   --color-on-primary: #ffffff;
 
   /* ---- 阴影 ---- 柔和、低饱和 */
@@ -54,7 +56,11 @@
 @layer base {
   :root {
     color-scheme: light;
+    --brush: "Ma Shan Zheng", "Kaiti SC", STKaiti, serif;
+    --wenkai: "LXGW WenKai", "Kaiti SC", STKaiti, serif;
   }
+
+  button:not(:disabled), select { cursor: pointer }
 
   body {
     margin: 0;
@@ -83,7 +89,47 @@
   }
 }
 
-/* ---- 卡片就地编辑:悬停/聚焦虚线提示 + 空内容占位 ---- */
+.poem-heading {
+  display: flex;
+  align-items: flex-start;
+  max-width: 100%;
+}
+.poem-heading h1 {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: .06em;
+  line-height: 1.28;
+  color: inherit;
+}
+/* 老分享链接的富文本可能带有行内字色。预览与导出都使用当前主题的墨色。 */
+.poem-text * { color: inherit !important }
+.seal {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  white-space: nowrap;
+  border: .07em solid #d55133;
+  border-radius: .12em;
+  box-shadow: inset 0 0 0 .035em #ffdd98a6;
+  padding: .12em .075em;
+  color: #ffe8bd;
+  background: #ba422b;
+  font: 400 1em/1.07 var(--brush);
+  letter-spacing: .025em;
+  transform: rotate(5deg);
+  user-select: none;
+}
+.poem-heading .seal {
+  display: block;
+  flex: none;
+  margin: .7em 0 0 .12em;
+  font-size: clamp(32px, .22em, 52px);
+}
+button.seal:is(:hover, :focus-visible) { outline: .05em solid #ffdd98; outline-offset: .07em }
+
+/* ---- 卡片就地编辑 ---- */
 .card-editable {
   border-radius: 8px;
   transition: box-shadow 0.15s;
@@ -99,8 +145,6 @@
 .card-editable:empty::before {
   content: attr(data-ph);
   opacity: 0.35;
-  /* 纹理填字模式字色透明,占位符回退到真实墨色(见 Poem --ph-color) */
-  color: var(--ph-color, inherit);
 }
 
 /* ---- 代码卡:shiki 输出的 pre 归零,排版全部由 .code-body 继承 ---- */
@@ -115,6 +159,8 @@
   font-variant-ligatures: inherit;
   overflow-wrap: inherit;
 }
+
+.code-body pre { background: transparent !important }
 
 /* 代码卡就地编辑:透明前景 textarea,选中态用中性色(明暗主题通用) */
 .code-input::selection {

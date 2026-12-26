@@ -3,18 +3,18 @@
  * 所见即所得编辑:高亮层(shiki html,inline style)流内撑高,textarea 透明前景
  * absolute inset-0 覆盖 —— 两者共享同一份排版样式对象(font/行高/折行/tab/连字),
  * 同一渲染引擎同规则 → 逐像素重合,光标即最终像素。
- * 根节点是主题色垫层(卡外四周 padding):圆角卡浮于其上,导出 PNG 四角不透明,
- * 宿主背景(微信/抖音聊天底图)不再从圆角缺口透出。
+ * 根节点包含像素山水，卡面与编辑窗口一起导出。
  * 宽度:自动换行关时长行不折,卡宽撑到内容宽(量 scrollWidth,最小 CODE_CARD_W);
  * 开时固定 CODE_CARD_W 内折行。导出层同逻辑,截图宽度随节点自身。
  */
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { escapeHtml } from "../lib/html";
-import { CODE_FONT_SIZES, type CodeFontSize } from "./share";
+import type { CodeFontSize } from "./share";
 import { codeLangById } from "./languages";
 import { codeThemeById } from "./themes";
-import { SHADOW_INK, shadowSpecs, shadowCss } from "../card/types";
+import { Artwork } from "../common/Artwork";
+import { WindowDots } from "../common/WindowDots";
 /** 卡片逻辑尺寸:宽随最长行自适应(min ~ max),高随内容自适应 */
 export const CODE_CARD_W = 1080;
 export const CODE_CARD_MIN_W = 480;
@@ -24,10 +24,6 @@ const FONT_SIZE: Record<CodeFontSize, number> = { s: 22, m: 26, l: 30 };
 
 /** 代码字体:等宽+连字 JetBrains Mono,中文(注释)回退霞鹜文楷;不做字体选择 */
 const CODE_FONT_FAMILY = `"JetBrains Mono", "LXGW WenKai", monospace`;
-
-/** 导出垫层(卡外四周)统一配色:中明度冷银灰(月白装裱),凸显圆角卡(同诗卡) */
-const PAD_BG = "#d7dade";
-const CARD_SHADOW = shadowCss(shadowSpecs(SHADOW_INK));
 
 export interface CodeCardProps {
   code: string;
@@ -67,7 +63,6 @@ export function CodeCard({
 }: CodeCardProps) {
   const theme = codeThemeById(themeId);
   const fs = FONT_SIZE[fontSize];
-  const bodyRef = useRef<HTMLDivElement>(null);
   const hlRef = useRef<HTMLDivElement>(null);
   const [cardW, setCardW] = useState(CODE_CARD_W);
 
@@ -77,7 +72,7 @@ export function CodeCard({
     const measure = () => {
       if (!wrap) {
         const w = hlRef.current?.offsetWidth ?? 0;
-        setCardW(Math.min(CODE_CARD_MAX_W, Math.max(CODE_CARD_MIN_W, w + 40 * 2)));
+        setCardW(Math.min(CODE_CARD_MAX_W, Math.max(CODE_CARD_MIN_W, w + 48 * 2)));
       } else {
         setCardW(CODE_CARD_W);
       }
@@ -102,50 +97,25 @@ export function CodeCard({
   };
 
   return (
-    // 垫层:fit-content 收缩贴卡(父容器无宽,块级默认会撑满导出层视口)
-    <div style={{ backgroundColor: PAD_BG, padding: 72, width: "fit-content" }}>
-      <div
-        data-export-card=""
-        style={{
-          width: cardW,
-          backgroundColor: theme.bg,
-          color: theme.fg,
-          padding: "24px 40px 36px",
-          borderRadius: 32,
-          boxShadow: CARD_SHADOW,
-          position: "relative",
-          // 字体就绪后的二次量宽平滑过渡(直接跳变会闪)
-          transition: "width 0.25s ease",
-        }}
-      >
-        {/* 语言名胶囊:钉死右上角,不随卡宽/文件名变化;窗口条留右 padding 防重叠 */}
-        <span
-          style={{
-            position: "absolute",
-            top: 24,
-            right: 36,
-            fontSize: fs * 0.62,
-            lineHeight: 1,
-            padding: `${fs * 0.18}px ${fs * 0.5}px`,
-            borderRadius: 999,
-            border: `1px solid ${theme.fg}88`,
-            color: theme.fg,
-            opacity: 0.85,
-            whiteSpace: "nowrap",
-            fontVariantLigatures: "none",
-          }}
-        >
-          {codeLangById(langId).name}
-        </span>
-
-        {/* 窗口条:三点 + 文件名(可编辑);紧 Chrome 贴 macOS 窗口感 */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16, paddingBlockEnd: 24, paddingRight: 190 }}>
-          <span style={{ display: "flex", gap: 12 }}>
-            {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-              <i key={c} style={{ width: 22, height: 22, borderRadius: "50%", backgroundColor: c }} />
-            ))}
-          </span>
+    <div
+      data-export-card=""
+      style={{
+        position: "relative", width: Math.round(cardW * 1.55),
+        paddingLeft: Math.round(cardW * 0.11), paddingBlock: Math.round(cardW * 0.174),
+        backgroundColor: theme.bg,
+      }}
+    >
+      <Artwork scene={theme.light} />
+      <div style={{
+        position: "relative", width: cardW, padding: "32px 46px 42px",
+        color: theme.fg, backgroundColor: theme.id === "one-dark-pro" ? "#19182ef7" : theme.bg + "f7",
+        border: "2px solid #ffffff36", borderRadius: 22,
+        boxShadow: "0 28px 58px -12px #180c3377",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 20, paddingBottom: 30, fontSize: fs * 0.84, fontFamily: CODE_FONT_FAMILY }}>
+          <WindowDots />
           <input
+            aria-label="文件名"
             value={filename}
             onChange={editable ? (e) => onFilenameChange?.(e.target.value) : undefined}
             readOnly={!editable}
@@ -158,19 +128,22 @@ export function CodeCard({
               background: "transparent",
               color: theme.fg,
               opacity: 0.75,
-              fontSize: fs * 0.85,
+              fontSize: "inherit",
+              textAlign: "center",
               fontFamily: "inherit",
               padding: 0,
             }}
           />
+          <span style={{ fontSize: fs * 0.72, opacity: 0.78 }}>{codeLangById(langId).name}</span>
         </div>
 
         {/* 代码体:高亮层流内撑高(空内容塌陷为 0 高会让 textarea 无处点击,minHeight 兑底一行),textarea 覆盖其上 */}
-        <div ref={bodyRef} className="code-body" style={{ position: "relative", overflow: "hidden", minHeight: Math.ceil(fs * 1.7), ...typo }}>
+        <div className="code-body" style={{ position: "relative", overflow: "hidden", minHeight: Math.ceil(fs * 1.7), ...typo }}>
           <div ref={hlRef} className="code-highlight" style={{ width: wrap ? "100%" : "max-content" }} dangerouslySetInnerHTML={{ __html: html }} />
           {editable && (
             <textarea
               className="code-input"
+              aria-label="代码"
               wrap={wrap ? "soft" : "off"}
               value={code}
               onChange={(e) => onCodeChange?.(e.target.value)}

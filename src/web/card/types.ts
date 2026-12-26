@@ -1,6 +1,5 @@
 /**
- * 卡片内容与规格:与视觉模板解耦(后期 code→image 复用导出管线)。
- * 标题/正文为富文本(html):行 = <div>,行内着色 = <span style="color:…">。
+ * 诗卡内容与规格。标题和正文保留富文本格式，印文和落款为纯文本。
  */
 
 /** 卡片逻辑尺寸:宽固定,高为最小高(内容多则撑高);预览 scale 适配,导出按实际尺寸 */
@@ -20,12 +19,9 @@ export interface ShadowSpec {
 
 /** 双墨投影几何:近影勾边 + 远影浮起;向下延伸(y+blur)不得超垫层 padding 72,否则合成时切边 */
 const SHADOW_GEOMS = [
-  { x: 0, y: 6, blur: 18, alpha: 0.12 },
-  { x: 0, y: 24, blur: 48, alpha: 0.22 },
+  { x: 0, y: 2, blur: 6, alpha: 0.13 },
+  { x: 0, y: 6, blur: 16, alpha: 0.11 },
 ] as const;
-
-/** 默认投影墨色:近黑的蓝灰(浅色垫层上用);深色垫层应配亮色(见装裱色板) */
-export const SHADOW_INK = "#0f172a";
 
 /** 投影墨色 → 完整投影规格:同一几何,颜色随装裱换 */
 export function shadowSpecs(ink: string): ShadowSpec[] {
@@ -42,6 +38,7 @@ function hexToRgba(hex: string, alpha: number): string {
 export interface CardContent {
   /** 单行富文本(html),空串 = 不渲染 */
   title: string;
+  seal: string;
   /** 多行富文本(html):行 = <div>,空行 = <div><br></div> */
   body: string;
   /** 落款署名(空 = 不渲染) */
